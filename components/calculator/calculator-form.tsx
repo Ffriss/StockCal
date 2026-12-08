@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Loader2, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -10,6 +10,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { NumberField } from "@/components/form/number-field";
 import { Segmented } from "@/components/form/segmented";
+import { useExchangeRate } from "@/hooks/use-exchange-rate";
 import { normalizeSymbol } from "@/lib/calculator/parse";
 import type {
   CalculationResult,
@@ -43,6 +44,13 @@ export function CalculatorForm({
 }: CalculatorFormProps) {
   const { errors } = result;
   const amountUnit = input.investmentCurrency;
+  const fx = useExchangeRate((r) => onChange({ exchangeRate: String(r.rate) }));
+  // Only credit the source while the field still holds the fetched value.
+  const fxApplied = fx.rate && input.exchangeRate === String(fx.rate.rate) ? fx.rate : null;
+  const fxDefaultHint =
+    input.investmentCurrency === "THB"
+      ? "จำเป็น: ใช้แปลงจำนวนเงินบาทเป็น USD"
+      : "ไม่บังคับ: ใช้เมื่อต้องการดูผลลัพธ์เป็นเงินบาท";
 
   return (
     <div className="grid gap-4">
@@ -170,10 +178,33 @@ export function CalculatorForm({
               error={errors.exchangeRate}
               suffix="บาท/USD"
               placeholder="เช่น 32.50"
+              labelAction={
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 px-2 text-xs"
+                  onClick={fx.fetchRate}
+                  disabled={fx.loading}
+                >
+                  {fx.loading ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+                  ดึงอัตราล่าสุด
+                </Button>
+              }
               hint={
-                input.investmentCurrency === "THB"
-                  ? "จำเป็น: ใช้แปลงจำนวนเงินบาทเป็น USD"
-                  : "ไม่บังคับ: ใช้เมื่อต้องการดูผลลัพธ์เป็นเงินบาท"
+                fx.error ? (
+                  <span className="text-destructive">{fx.error}</span>
+                ) : fxApplied ? (
+                  <>
+                    อัตราอ้างอิง ณ {formatRateDate(fxApplied.date)} จาก{" "}
+                    <a href={fxApplied.sourceUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2">
+                      {fxApplied.source}
+                    </a>{" "}
+                    · อัปเดตวันละครั้ง ไม่ใช่เรียลไทม์
+                  </>
+                ) : (
+                  fxDefaultHint
+                )
               }
             />
           </div>
@@ -272,5 +303,14 @@ export function CalculatorForm({
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+/** "2026-12-07" → "7 ธ.ค. 2569" (Thai locale, no timezone shift). */
+function formatRateDate(ymd: string): string {
+  const [y, m, d] = ymd.split("-").map(Number);
+  if (!y || !m || !d) return ymd;
+  return new Intl.DateTimeFormat("th-TH", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(
+    new Date(Date.UTC(y, m - 1, d)),
   );
 }

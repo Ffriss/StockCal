@@ -18,6 +18,8 @@ interface NumberFieldProps {
   className?: string;
   /** Visually hide the label (still read by screen readers). */
   hideLabel?: boolean;
+  /** Optional control shown on the right of the label row, e.g. a fetch button. */
+  labelAction?: ReactNode;
 }
 
 /**
@@ -36,15 +38,25 @@ export function NumberField({
   disabled,
   className,
   hideLabel,
+  labelAction,
 }: NumberFieldProps) {
   const id = useId();
   const describedBy = error ? `${id}-err` : hint ? `${id}-hint` : undefined;
 
   return (
     <div className={cn("grid content-start gap-1.5", className)}>
-      <Label htmlFor={id} className={cn(hideLabel && "sr-only")}>
-        {label}
-      </Label>
+      {labelAction ? (
+        <div className="flex min-h-7 items-center justify-between gap-2">
+          <Label htmlFor={id} className={cn(hideLabel && "sr-only")}>
+            {label}
+          </Label>
+          {labelAction}
+        </div>
+      ) : (
+        <Label htmlFor={id} className={cn(hideLabel && "sr-only")}>
+          {label}
+        </Label>
+      )}
       <div className="relative">
         {prefix && (
           <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm text-muted-foreground">
