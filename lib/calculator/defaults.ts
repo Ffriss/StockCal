@@ -19,7 +19,7 @@ export function createEmptyInput(): CalculatorInput {
     exchangeRate: "",
     fees: { enabled: false, percent: "", fixed: "" },
     marketPrice: "",
-    priceMode: "manual",
+    priceMode: "auto",
     kind: "simulation",
   };
 }
